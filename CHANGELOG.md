@@ -6,6 +6,30 @@ Entries are written for somebody about to upgrade a running installation. Anythi
 action is under **Before you upgrade** - that section is the one to read, and `docs/upgrade.md` points
 here for exactly that reason.
 
+## 1.12.0 — 2026-12-07
+
+The Security screen now says when each finding was last seen, shows how serious each site's findings
+are without opening them, and can be narrowed to the serious ones. One migration, no configuration.
+Run `php artisan migrate` after upgrading, as `docs/upgrade.md` describes.
+
+### Added
+
+- **"Last seen" on security findings**, on the Security screen and on a site's Security tab. It is the
+  time of the report the finding rests on - not of the last evaluation, which happens hourly whether or
+  not the site has said anything. After updating a site, an old "last seen" means it has not reported
+  that fact again yet; a recent one means it has, and the problem is still there. Findings already open
+  gain it at their next evaluation, within the hour.
+- **A severity filter** on the Security screen: all, high and above, or critical. It lists only the
+  sites with something that serious, says how many of the fleet that is, and combines with the
+  one-rule filter.
+
+### Changed
+
+- Each site's heading on the Security screen counts its findings by severity instead of giving one
+  total.
+- **Critical badges are now solid red**, so they can be told apart from high ones, which keep the
+  tinted style. This applies wherever a finding's severity is shown.
+
 ## 1.11.0 — 2026-11-09
 
 Manager now flags a site running a Craft release that a published security advisory says is

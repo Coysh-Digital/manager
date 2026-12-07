@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Findings\FindingsEvaluator;
 use App\Domain\Findings\Severity;
 use App\Models\CapabilityGrant;
 use App\Models\Connector;
@@ -9,6 +10,7 @@ use App\Models\Finding;
 use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Site;
+use App\Models\UpdateReport;
 use App\Models\User;
 
 /*
@@ -246,5 +248,101 @@ describe('filtered to one rule', function (): void {
             ->assertSee('Example Site')
             ->assertSee('1 of 2 sites')
             ->assertDontSee('Unaffected Site');
+    });
+});
+
+/*
+ * "Last seen" is the time of the report, not of the last evaluation. The hourly sweep re-runs every
+ * rule against what is already stored, so a time taken from that would read as fresh on a site that
+ * has said nothing since it was updated.
+ */
+it('dates a finding from the report behind it, however often it is re-evaluated', function (): void {
+    CapabilityGrant::factory()->for($this->site)->capability('updates:read')->create();
+
+    $report = UpdateReport::factory()->for($this->site)->create([
+        'craft_security_release' => true,
+        'received_at' => now()->subDays(3),
+    ]);
+
+    app(FindingsEvaluator::class)->evaluate($this->site->refresh());
+    $this->travel(2)->hours();
+    app(FindingsEvaluator::class)->evaluate($this->site->refresh());
+
+    $finding = Finding::query()->where('rule', 'craft_security_release')->sole();
+
+    expect($finding->observed_at->timestamp)->toBe($report->fresh()->received_at->timestamp)
+        ->and($finding->last_seen_at->gt($finding->observed_at))->toBeTrue();
+
+    $this->actingAs($this->owner)->get('/security')->assertOk()->assertSee('last seen 3d ago');
+    $this->actingAs($this->owner)->get("/sites/{$this->site->getRouteKey()}/security")->assertOk()->assertSee('last seen 3d ago');
+});
+
+it('says nothing about last seen on a finding with no recorded observation', function (): void {
+    Finding::factory()->for($this->site)->rule('dev_mode_in_production')->create();
+
+    $this->actingAs($this->owner)->get('/security')->assertOk()->assertDontSee('last seen');
+});
+
+it('counts each severity in a site\'s heading and marks critical apart from high', function (): void {
+    Finding::factory()->for($this->site)->rule('craft_security_release')->severity(Severity::CRITICAL)->create();
+    Finding::factory()->for($this->site)->rule('dev_mode_in_production')->severity(Severity::HIGH)->create();
+    Finding::factory()->for($this->site)->rule('https_not_enforced')->severity(Severity::HIGH)->create();
+
+    $this->actingAs($this->owner)
+        ->get('/security')
+        ->assertOk()
+        ->assertSee('1 Critical')
+        ->assertSee('2 High')
+        ->assertSee('bg-danger text-surface', false)
+        ->assertSee('bg-danger-bg text-danger', false);
+});
+
+describe('filtered by severity', function (): void {
+    beforeEach(function (): void {
+        $this->other = Site::factory()->for($this->organisation)->connected()->create(['name' => 'Minor Site']);
+        Connector::factory()->for($this->other)->create();
+
+        Finding::factory()->for($this->site)->rule('craft_security_release')->severity(Severity::CRITICAL)->create([
+            'title' => 'Craft has an outstanding security release',
+        ]);
+        Finding::factory()->for($this->other)->rule('accounts_locked_out')->severity(Severity::MEDIUM)->create([
+            'title' => 'Accounts are locked out',
+        ]);
+    });
+
+    it('lists only sites with something that bad, and says how many of the fleet', function (): void {
+        $this->actingAs($this->owner)
+            ->get('/security?severity=high')
+            ->assertOk()
+            ->assertSee('Craft has an outstanding security release')
+            ->assertSee('1 of 2 sites')
+            ->assertDontSee('Minor Site')
+            ->assertDontSee('Accounts are locked out');
+    });
+
+    it('ignores a severity that does not exist', function (): void {
+        $this->actingAs($this->owner)
+            ->get('/security?severity=bogus')
+            ->assertOk()
+            ->assertSee('Minor Site')
+            ->assertDontSee('Show every site');
+    });
+
+    it('combines with a rule and survives the resolved toggle', function (): void {
+        $this->actingAs($this->owner)
+            ->get('/security?rule=craft_security_release&severity=critical')
+            ->assertOk()
+            ->assertSee('1 of 2 sites')
+            ->assertSee('rule=craft_security_release&amp;severity=critical&amp;resolved=1', false);
+    });
+
+    it('says so in words when nothing is that bad', function (): void {
+        Finding::query()->where('severity', Severity::CRITICAL)->delete();
+
+        $this->actingAs($this->owner)
+            ->get('/security?severity=critical')
+            ->assertOk()
+            ->assertSee('No site has a finding that is critical.')
+            ->assertDontSee('No sites yet.');
     });
 });

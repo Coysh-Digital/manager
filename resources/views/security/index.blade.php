@@ -4,7 +4,18 @@
 @section('crumb', App\Support\Crumbs::top('Security'))
 
 @section('content')
-    <div class="mb-5 flex items-start justify-between gap-6">
+    @php
+        // Every link on this screen goes through here, so changing one filter keeps the others.
+        $screen = fn (array $change = []): string => route('security.index', array_merge([
+            'rule' => $rule,
+            'severity' => $severity,
+            'resolved' => $showResolved ? 1 : null,
+        ], $change));
+        $everySite = $screen(['rule' => null, 'severity' => null]);
+        $atSeverity = $severity === App\Domain\Findings\Severity::CRITICAL ? 'critical' : $severity.' or worse';
+    @endphp
+
+    <div class="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div class="flex flex-col gap-1.5">
             <h1 class="text-[22px] font-semibold tracking-[-0.015em]">Security</h1>
             <p class="text-[13px] text-text-2">
@@ -20,10 +31,14 @@
                         <span class="font-medium text-text">{{ $tally->join(' · ') }}</span> outstanding.
                     @endif
                 @endunless
-                @if ($rule !== null)
-                    <span class="font-medium text-text">{{ $ruleSites }} of {{ $fleetSites }} {{ Str::plural('site', $fleetSites) }}</span> {{ $showResolved ? 'had' : 'have' }} <span class="font-mono text-[12px]">{{ $rule }}</span>, worst first.
-                    <a href="{{ route('security.index', ['resolved' => $showResolved ? 1 : null]) }}"
-                       class="text-primary no-underline hover:underline">Show every site</a>.
+                @if ($filtered)
+                    <span class="font-medium text-text">{{ $matchingSites }} of {{ $fleetSites }} {{ Str::plural('site', $fleetSites) }}</span> {{ $showResolved ? 'had' : 'have' }}
+                    @if ($rule === null)
+                        a finding that is {{ $atSeverity }}, worst first.
+                    @else
+                        <span class="font-mono text-[12px]">{{ $rule }}</span>{{ $severity === null ? '' : ' at '.$atSeverity }}, worst first.
+                    @endif
+                    <a href="{{ $everySite }}" class="text-primary no-underline hover:underline">Show every site</a>.
                 @else
                     Every site, worst first. Anything that is work rather than exposure - updates, licences,
                     disk, queues - is on <a href="{{ route('findings.index') }}" class="text-primary no-underline hover:underline">Findings</a>.
@@ -31,26 +46,45 @@
             </p>
         </div>
 
-        <a href="{{ route('security.index', ['rule' => $rule, 'resolved' => $showResolved ? null : 1]) }}"
-           class="inline-flex h-[34px] items-center rounded-[7px] border border-border-2 bg-surface px-3.5 text-[13px] text-text no-underline hover:bg-row-hover">
-            {{ $showResolved ? 'Show outstanding' : 'Show resolved' }}
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <nav aria-label="Severity" class="inline-flex h-[34px] overflow-hidden rounded-[7px] border border-border-2 bg-surface">
+                @foreach (['All' => null, 'High and above' => App\Domain\Findings\Severity::HIGH, 'Critical' => App\Domain\Findings\Severity::CRITICAL] as $label => $option)
+                    <a href="{{ $screen(['severity' => $option]) }}"
+                       @class([
+                           'inline-flex items-center border-l border-border-2 px-3 text-[13px] no-underline first:border-l-0',
+                           'bg-pale font-medium text-primary' => $severity === $option,
+                           'text-text hover:bg-row-hover' => $severity !== $option,
+                       ])
+                       @if ($severity === $option) aria-current="true" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
+
+            <a href="{{ $screen(['resolved' => $showResolved ? null : 1]) }}"
+               class="inline-flex h-[34px] items-center rounded-[7px] border border-border-2 bg-surface px-3.5 text-[13px] text-text no-underline hover:bg-row-hover">
+                {{ $showResolved ? 'Show outstanding' : 'Show resolved' }}
+            </a>
+        </div>
     </div>
 
-    @if ($sites->isEmpty() && $rule !== null)
+    @if ($sites->isEmpty() && $filtered)
         {{-- Filtered to nothing is an answer, and one worth giving in words: an empty list under a
              heading that says "0 of 12" is easy to read as the screen failing to load. --}}
         <div class="rounded-[10px] border border-border bg-surface p-10 text-center shadow-[var(--shadow)]">
             <p class="text-[13.5px] font-medium">
-                {{ $showResolved ? 'No site has had this finding resolved.' : 'No site has this finding.' }}
+                @if ($rule === null)
+                    {{ $showResolved ? 'No site has had a finding resolved that was '.$atSeverity.'.' : 'No site has a finding that is '.$atSeverity.'.' }}
+                @elseif ($severity === null)
+                    {{ $showResolved ? 'No site has had this finding resolved.' : 'No site has this finding.' }}
+                @else
+                    {{ $showResolved ? 'No site has had this finding resolved' : 'No site has this finding' }} at {{ $atSeverity }}.
+                @endif
             </p>
             <p class="mt-1.5 text-[13px] text-text-2">
                 @unless ($showResolved)
                     It is evaluated every hour, so a site that has just reported may take until the next
                     sweep.
                 @endunless
-                <a href="{{ route('security.index', ['resolved' => $showResolved ? 1 : null]) }}"
-                   class="text-primary no-underline hover:underline">Show every site</a>
+                <a href="{{ $everySite }}" class="text-primary no-underline hover:underline">Show every site</a>
             </p>
         </div>
     @elseif ($sites->isEmpty())
@@ -78,6 +112,7 @@
                 @php
                     $siteFindings = $findings->get($site->id, collect());
                     $siteUnchecked = $unchecked[$site->id] ?? [];
+                    $bySeverity = $siteFindings->countBy('severity');
                 @endphp
 
                 {{-- overflow-x-clip, not overflow-hidden: the Acknowledge popover hangs below the
@@ -95,11 +130,15 @@
                             <x-status-badge tone="info" :label="Str::title($site->environment)" />
                         @endif
 
-                        <span class="ml-auto text-[12.5px] text-text-2">
+                        <span class="ml-auto flex flex-wrap items-center gap-1.5 text-[12.5px] text-text-2">
                             @if ($siteFindings->isEmpty())
                                 {{ $showResolved ? 'Nothing resolved' : 'No security findings' }}
                             @else
-                                {{ $siteFindings->count() }} {{ Str::plural('finding', $siteFindings->count()) }}
+                                @foreach (App\Domain\Findings\Severity::ordered() as $level)
+                                    @if (($bySeverity[$level] ?? 0) > 0)
+                                        <x-status-badge :tone="App\Domain\Findings\Severity::tone($level)" :label="$bySeverity[$level].' '.Str::title($level)" />
+                                    @endif
+                                @endforeach
                             @endif
                         </span>
                     </div>
@@ -130,11 +169,14 @@
 
                                 <span class="text-[12px] text-text-3">
                                     {{ $finding->rule }} · first seen {{ $finding->age() }} ago
+                                    @if ($finding->isOutstanding() && $finding->observed_at)
+                                        · <x-last-seen :finding="$finding" />
+                                    @endif
                                     @if ($finding->state === App\Models\Finding::STATE_RESOLVED && $finding->resolved_at)
                                         · resolved {{ $finding->resolved_at->diffForHumans(short: true) }}
                                     @endif
                                     @if ($rule === null)
-                                        · <a href="{{ route('security.index', ['rule' => $finding->rule, 'resolved' => $showResolved ? 1 : null]) }}"
+                                        · <a href="{{ $screen(['rule' => $finding->rule, 'severity' => null]) }}"
                                              class="text-primary no-underline hover:underline">Every site with this</a>
                                     @endif
                                 </span>

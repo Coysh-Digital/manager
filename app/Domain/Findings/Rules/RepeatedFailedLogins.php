@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -28,7 +30,7 @@ use App\Domain\Findings\Snapshot;
  * the one attacker who got in contributes nothing to it. The detail says so, because a rule that
  * quietly implies "under fifty means safe" would be worse than no rule.
  */
-final class RepeatedFailedLogins implements Rule
+final class RepeatedFailedLogins implements ObservedFrom, Rule
 {
     /**
      * Attempts in the reporting window before this is worth a person's attention.
@@ -48,6 +50,11 @@ final class RepeatedFailedLogins implements Rule
     public function requiresCapability(): string
     {
         return 'logins:read';
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::LOGINS;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

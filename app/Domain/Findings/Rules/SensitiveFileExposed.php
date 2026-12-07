@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -54,7 +56,7 @@ use App\Models\ProbeReport;
  * One finding covering all of them, because a site with `.env` in its webroot usually has the rest
  * of them there too, and it is one misconfigured document root rather than four problems.
  */
-final class SensitiveFileExposed implements Rule
+final class SensitiveFileExposed implements ObservedFrom, Rule
 {
     /**
      * Paths whose exposure is the harm itself, rather than a step towards it.
@@ -82,6 +84,11 @@ final class SensitiveFileExposed implements Rule
     public function requiresCapability(): ?string
     {
         return null;
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::PROBE;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

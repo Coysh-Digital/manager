@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -34,7 +36,7 @@ use App\Domain\Findings\Snapshot;
  * A site running both an enforced policy and a report-only one is doing the correct thing: that is
  * what testing a stricter policy looks like, and it says nothing.
  */
-final class ContentSecurityPolicyNotEnforced implements Rule
+final class ContentSecurityPolicyNotEnforced implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -49,6 +51,11 @@ final class ContentSecurityPolicyNotEnforced implements Rule
     public function requiresCapability(): ?string
     {
         return null;
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::PROBE;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

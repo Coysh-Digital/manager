@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -30,7 +32,7 @@ use App\Domain\Findings\Snapshot;
  * is in the best state available - reporting it as "does not redirect" would flag the absence of a
  * problem.
  */
-final class HttpsRedirectMissing implements Rule
+final class HttpsRedirectMissing implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -45,6 +47,11 @@ final class HttpsRedirectMissing implements Rule
     public function requiresCapability(): ?string
     {
         return null;
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::PROBE;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Findings\FindingsEvaluator;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use Illuminate\Support\Facades\File;
@@ -79,4 +80,16 @@ it('declares a category on every rule class on disk', function (): void {
     sort($registered);
 
     expect($registered)->toBe($classes);
+});
+
+it('has every security rule say which report it rests on', function (): void {
+    // A security finding with no source has no "last seen", and the row does not complain: it just
+    // says less than its neighbours, on the screen somebody reads to find out what is still true.
+    foreach (app(FindingsEvaluator::class)->rules() as $rule) {
+        if ($rule->category() !== RuleCategory::SECURITY) {
+            continue;
+        }
+
+        expect($rule)->toBeInstanceOf(ObservedFrom::class, $rule->key().' does not implement ObservedFrom');
+    }
 });

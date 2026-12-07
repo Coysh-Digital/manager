@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string $state
  * @property Carbon $first_seen_at
  * @property Carbon $last_seen_at
+ * @property Carbon|null $observed_at when the report behind this was made - see ObservedFrom
  * @property Carbon|null $resolved_at
  * @property Carbon|null $acknowledged_at
  * @property Carbon|null $notified_at
@@ -59,6 +60,7 @@ class Finding extends Model
             'evidence' => 'array',
             'first_seen_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'observed_at' => 'datetime',
             'resolved_at' => 'datetime',
             'acknowledged_at' => 'datetime',
             'notified_at' => 'datetime',

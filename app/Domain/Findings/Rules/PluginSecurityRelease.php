@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
 use App\Domain\Findings\Severity;
 use App\Domain\Findings\Snapshot;
 
-final class PluginSecurityRelease implements Rule
+final class PluginSecurityRelease implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -25,6 +27,11 @@ final class PluginSecurityRelease implements Rule
     public function requiresCapability(): string
     {
         return 'updates:read';
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::UPDATES;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch
