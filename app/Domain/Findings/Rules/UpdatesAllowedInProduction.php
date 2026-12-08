@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
 use App\Domain\Findings\Severity;
 use App\Domain\Findings\Snapshot;
 
-final class UpdatesAllowedInProduction implements Rule
+final class UpdatesAllowedInProduction implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -30,6 +32,11 @@ final class UpdatesAllowedInProduction implements Rule
     public function requiresCapability(): string
     {
         return 'security:read';
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::INVENTORY;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

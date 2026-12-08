@@ -58,12 +58,23 @@ final class Severity
     }
 
     /**
+     * This severity and everything worse, which is what filtering by one means.
+     *
+     * @return list<string>
+     */
+    public static function atLeast(string $severity): array
+    {
+        return array_slice(self::ordered(), 0, self::rank($severity) + 1);
+    }
+
+    /**
      * The tone a badge should use.
      */
     public static function tone(string $severity): string
     {
         return match ($severity) {
-            self::CRITICAL, self::HIGH => 'bad',
+            self::CRITICAL => 'critical',
+            self::HIGH => 'bad',
             self::MEDIUM => 'warn',
             default => 'info',
         };

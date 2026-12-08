@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -20,7 +22,7 @@ use App\Domain\Findings\Snapshot;
  * for the same reason it is not stored: an advisory body attached to a named unpatched site is a
  * liability.
  */
-final class CraftSecurityRelease implements Rule
+final class CraftSecurityRelease implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -35,6 +37,11 @@ final class CraftSecurityRelease implements Rule
     public function requiresCapability(): string
     {
         return 'updates:read';
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::UPDATES;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

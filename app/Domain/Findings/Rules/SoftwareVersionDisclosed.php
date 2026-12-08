@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -28,7 +30,7 @@ use App\Domain\Findings\Snapshot;
  * the one Manager already knows this site is running. A fleet where the connector says PHP 8.3.14
  * and the response header agrees is a fleet where an attacker needs no reconnaissance at all.
  */
-final class SoftwareVersionDisclosed implements Rule
+final class SoftwareVersionDisclosed implements ObservedFrom, Rule
 {
     /**
      * A version number attached to a name: `nginx/1.24.0`, `PHP/8.3.14`, `Apache/2.4.58 (Debian)`.
@@ -52,6 +54,11 @@ final class SoftwareVersionDisclosed implements Rule
     public function requiresCapability(): ?string
     {
         return null;
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::PROBE;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

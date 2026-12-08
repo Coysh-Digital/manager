@@ -181,7 +181,11 @@ final class FindingsEvaluator
 
                 $matchedRules[] = $rule->key();
 
-                $tally[$this->record($site, $rule, $match, $existing->get($rule->key())) ? 'opened' : 'updated']++;
+                $observedAt = $rule instanceof ObservedFrom
+                    ? EvidenceSource::observedAt($snapshot, $rule->observedFrom())
+                    : null;
+
+                $tally[$this->record($site, $rule, $match, $existing->get($rule->key()), $observedAt) ? 'opened' : 'updated']++;
             }
 
             // Anything outstanding that no rule matched this time has been fixed.
@@ -205,7 +209,7 @@ final class FindingsEvaluator
      *
      * @return bool true when newly opened
      */
-    private function record(Site $site, Rule $rule, RuleMatch $match, ?Finding $existing): bool
+    private function record(Site $site, Rule $rule, RuleMatch $match, ?Finding $existing, ?Carbon $observedAt): bool
     {
         $now = Carbon::now();
 
@@ -223,6 +227,7 @@ final class FindingsEvaluator
                 'detail' => $match->detail,
                 'evidence' => $match->evidence,
                 'last_seen_at' => $now,
+                'observed_at' => $observedAt,
             ])->save();
 
             if ($reopens) {
@@ -245,6 +250,7 @@ final class FindingsEvaluator
                 'state' => Finding::STATE_OPEN,
                 'first_seen_at' => $now,
                 'last_seen_at' => $now,
+                'observed_at' => $observedAt,
                 'resolved_at' => null,
                 'acknowledged_at' => null,
                 'acknowledged_by' => null,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -37,7 +39,7 @@ use App\Models\Site;
  * site in a fleet the first morning after an upgrade, each of them describing this platform rather
  * than the site it names.
  */
-final class CertificateUntrusted implements Rule
+final class CertificateUntrusted implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -52,6 +54,11 @@ final class CertificateUntrusted implements Rule
     public function requiresCapability(): ?string
     {
         return null;
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::CERTIFICATE;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\ResetsAcknowledgement;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
@@ -40,7 +42,7 @@ use Illuminate\Support\Carbon;
  * usually DNS, a firewall, or a site that has moved, and reporting it as a certificate problem sends
  * somebody to look at the wrong thing. It shows on the site's own screen as what it is.
  */
-final class CertificateExpiring implements ResetsAcknowledgement, Rule
+final class CertificateExpiring implements ObservedFrom, ResetsAcknowledgement, Rule
 {
     private const URGENT_DAYS = 7;
 
@@ -57,6 +59,11 @@ final class CertificateExpiring implements ResetsAcknowledgement, Rule
     public function requiresCapability(): ?string
     {
         return null;
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::CERTIFICATE;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

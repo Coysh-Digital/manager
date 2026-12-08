@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -18,7 +20,7 @@ use App\Domain\Findings\Snapshot;
  * a colleague unable to work right now, and it is as likely to be a forgotten password as an
  * intrusion. Merging them would mean one finding whose severity depended on which half fired.
  */
-final class AccountsLockedOut implements Rule
+final class AccountsLockedOut implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -33,6 +35,11 @@ final class AccountsLockedOut implements Rule
     public function requiresCapability(): string
     {
         return 'logins:read';
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::LOGINS;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

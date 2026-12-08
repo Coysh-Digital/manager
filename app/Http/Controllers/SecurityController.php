@@ -30,7 +30,8 @@ use Illuminate\Http\Request;
  * **Except when filtered to one rule, which asks a different question.** `?rule=` is "which sites
  * have this", asked when a vulnerability has just been published and the answer is a list to work
  * through. There the clean sites are the noise, and the screen says how many were left out rather
- * than letting a short list read as a short fleet.
+ * than letting a short list read as a short fleet. `?severity=` is the same kind of question - "which
+ * sites have something this bad" - and behaves the same way, alone or with a rule.
  */
 final class SecurityController
 {
@@ -48,6 +49,12 @@ final class SecurityController
             ? $rule
             : null;
 
+        // The same safe failure as above: an unknown severity is no filter at all.
+        $severity = $request->query('severity');
+        $severity = is_string($severity) && in_array($severity, Severity::ordered(), true)
+            ? $severity
+            : null;
+
         $sites = Site::query()
             ->where('organisation_id', $organisation->id)
             ->active()
@@ -59,6 +66,7 @@ final class SecurityController
             ->with('site')
             ->whereIn('site_id', $sites->pluck('id'))
             ->whereIn('rule', $rule === null ? RuleCategory::keysFor(RuleCategory::SECURITY) : [$rule])
+            ->when($severity !== null, fn ($query) => $query->whereIn('severity', Severity::atLeast((string) $severity)))
             ->when(
                 ! $showResolved,
                 fn ($query) => $query->whereIn('state', [Finding::STATE_OPEN, Finding::STATE_ACKNOWLEDGED]),
@@ -81,21 +89,23 @@ final class SecurityController
         $worst = [];
 
         foreach ($findings as $siteId => $group) {
-            $severity = null;
+            $groupWorst = null;
 
             foreach ($group as $finding) {
                 $counts[$finding->severity] = ($counts[$finding->severity] ?? 0) + 1;
-                $severity = Severity::worst($severity, $finding->severity);
+                $groupWorst = Severity::worst($groupWorst, $finding->severity);
             }
 
-            $worst[$siteId] = $severity === null ? count(Severity::ordered()) : Severity::rank($severity);
+            $worst[$siteId] = $groupWorst === null ? count(Severity::ordered()) : Severity::rank($groupWorst);
         }
 
         $rank = static fn (Site $site): int => $worst[$site->id] ?? count(Severity::ordered());
 
         $total = $sites->count();
 
-        if ($rule !== null) {
+        $filtered = $rule !== null || $severity !== null;
+
+        if ($filtered) {
             $sites = $sites->filter(fn (Site $site): bool => $findings->has($site->id));
         }
 
@@ -113,7 +123,9 @@ final class SecurityController
             'findings' => $findings,
             'showResolved' => $showResolved,
             'rule' => $rule,
-            'ruleSites' => $sites->count(),
+            'severity' => $severity,
+            'filtered' => $filtered,
+            'matchingSites' => $sites->count(),
             'fleetSites' => $total,
             'counts' => $counts,
 

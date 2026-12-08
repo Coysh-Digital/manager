@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -26,7 +28,7 @@ use App\Domain\Findings\Snapshot;
  * silence as an empty key would open a critical finding against every site in a fleet running the
  * previous plugin release.
  */
-final class SecurityKeyMissing implements Rule
+final class SecurityKeyMissing implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -41,6 +43,11 @@ final class SecurityKeyMissing implements Rule
     public function requiresCapability(): string
     {
         return 'runtime:read';
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::RUNTIME;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch

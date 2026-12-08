@@ -345,7 +345,12 @@
                                 <x-status-badge tone="info" label="Acknowledged" />
                             @endif
 
-                            <span class="text-[12px] text-text-3">first seen {{ $finding->age() }} ago</span>
+                            <span class="text-[12px] text-text-3">
+                                first seen {{ $finding->age() }} ago
+                                @if ($finding->observed_at)
+                                    · <x-last-seen :finding="$finding" />
+                                @endif
+                            </span>
                             <span class="ml-auto font-mono text-[12px] text-text-3">{{ $finding->rule }}</span>
                         </div>
 

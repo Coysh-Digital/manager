@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Findings\Rules;
 
+use App\Domain\Findings\EvidenceSource;
+use App\Domain\Findings\ObservedFrom;
 use App\Domain\Findings\Rule;
 use App\Domain\Findings\RuleCategory;
 use App\Domain\Findings\RuleMatch;
@@ -17,7 +19,7 @@ use App\Domain\Findings\Snapshot;
  * correct, and reporting it would train people to ignore the screen - which costs more than the
  * finding is worth.
  */
-final class DevModeInProduction implements Rule
+final class DevModeInProduction implements ObservedFrom, Rule
 {
     public function key(): string
     {
@@ -32,6 +34,11 @@ final class DevModeInProduction implements Rule
     public function requiresCapability(): string
     {
         return 'security:read';
+    }
+
+    public function observedFrom(): string
+    {
+        return EvidenceSource::INVENTORY;
     }
 
     public function evaluate(Snapshot $snapshot): ?RuleMatch
