@@ -29,6 +29,10 @@ Run `php artisan migrate` after upgrading, as `docs/upgrade.md` describes.
   total.
 - **Critical badges are now solid red**, so they can be told apart from high ones, which keep the
   tinted style. This applies wherever a finding's severity is shown.
+- **The scheduled-backup sweep loads each site's organisation and connector in batches.** It asked
+  for them to be loaded up front, but the cursor it read sites through ignores that, so every site
+  that was due cost extra queries. It now reads sites in batches by id, which honours it. Which
+  backups are requested, and when, does not change.
 
 ### Security
 
