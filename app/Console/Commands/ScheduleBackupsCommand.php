@@ -58,7 +58,7 @@ final class ScheduleBackupsCommand extends Command
             ->active()
             ->whereIn('backup_schedule', ['daily', 'weekly'])
             ->with(['organisation', 'activeConnector'])
-            ->cursor();
+            ->lazyById();
 
         foreach ($sites as $site) {
             /*

@@ -29,6 +29,30 @@ Run `php artisan migrate` after upgrading, as `docs/upgrade.md` describes.
   total.
 - **Critical badges are now solid red**, so they can be told apart from high ones, which keep the
   tinted style. This applies wherever a finding's severity is shown.
+- **The scheduled-backup sweep loads each site's organisation and connector in batches.** It asked
+  for them to be loaded up front, but the cursor it read sites through ignores that, so every site
+  that was due cost extra queries. It now reads sites in batches by id, which honours it. Which
+  backups are requested, and when, does not change.
+
+### Security
+
+- **Dependencies updated for 103 published advisories.** `composer audit` reported them across fifteen
+  packages: `laravel/framework`, `predis/predis`, `guzzlehttp/guzzle`, `league/commonmark`,
+  `nesbot/carbon`, the passkey stack (`web-auth/webauthn-lib`, `web-auth/cose-lib`,
+  `spomky-labs/cbor-php`, `spomky-labs/pki-framework`), five Symfony components (`html-sanitizer`,
+  `http-kernel`, `mailer`, `routing`, `serializer`) and, in development only, `laravel/pint`.
+  `composer.lock` now pins releases that carry the fixes: Laravel 13.46.0, Predis 3.8.1, Guzzle 8.7.0,
+  `webauthn-lib` 5.3.19 and Symfony 8.1.14, among others. The other Symfony components, Guzzle's
+  `promises` and `psr7`, and a few polyfills and contracts moved with them because the new releases
+  require it. No constraint in `composer.json` changes, and nothing moved to a new major or minor line.
+
+  No migrations, no configuration, nothing to change in your `.env`. Rebuild the image to pick the
+  updates up: `docker compose up -d --build`.
+
+  The weekly dependency check had failed every Monday since 16 November, and the container image scan
+  on `main` had been failing on the same packages. Both pass again with this lockfile. This is an update
+  to the latest patch releases, not an assessment of whether Manager's own code reaches each advisory,
+  so treat it as worth doing promptly.
 
 ## 1.11.0 — 2026-11-09
 
