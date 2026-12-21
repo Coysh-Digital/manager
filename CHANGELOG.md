@@ -54,6 +54,27 @@ Run `php artisan migrate` after upgrading, as `docs/upgrade.md` describes.
   to the latest patch releases, not an assessment of whether Manager's own code reaches each advisory,
   so treat it as worth doing promptly.
 
+- **Dependencies updated again, for 42 advisories published since.** `composer audit` reported them
+  across eleven packages: `guzzlehttp/guzzle`, `mtdowling/jmespath.php`, `vlucas/phpdotenv`, and eight
+  Symfony components (`error-handler`, `html-sanitizer`, `http-foundation`, `http-kernel`, `mailer`,
+  `mime`, `routing`, `serializer`). `composer.lock` now pins Guzzle 8.8.1, jmespath 2.11.0, phpdotenv
+  5.8.1 and Symfony 8.2.2. The rest of Symfony, Guzzle's `psr7` and a few smaller libraries moved with
+  them because the new releases require it.
+
+  **Symfony moves from the 8.1 line to 8.2.** That is a minor line, unlike the update above, and it is
+  not a choice: for most of these components the fix is not published on 8.1. `composer.json` does not
+  change, because Laravel already allows it. Nothing in Manager's own code needed to change, and the
+  whole test suite, static analysis and the Invariants pass on the new set.
+
+  The front-end build tool, Vite, is updated for one critical advisory in its development server. That
+  tool is used only to build `public/build`, which is committed, and the image does not contain it, so
+  an installation never runs it; the JavaScript bundle's file name changes because the tool did.
+
+  No migrations, no configuration, nothing to change in your `.env`. Rebuild the image to pick the
+  updates up: `docker compose up -d --build`. The weekly dependency check failed on 21 December on
+  these advisories; `composer audit --locked` and `npm audit --audit-level=high`, the two commands it
+  runs, now report nothing.
+
 ## 1.11.0 — 2026-11-09
 
 Manager now flags a site running a Craft release that a published security advisory says is
