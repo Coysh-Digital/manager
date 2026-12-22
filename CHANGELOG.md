@@ -75,6 +75,14 @@ Run `php artisan migrate` after upgrading, as `docs/upgrade.md` describes.
   these advisories; `composer audit --locked` and `npm audit --audit-level=high`, the two commands it
   runs, now report nothing.
 
+- **`league/commonmark` updated to 2.11.1 for one advisory published the day after.** A small amount of
+  Markdown (about 32 KB) could exhaust a 128 MB memory limit by getting round the library's limits on
+  table cells and placeholders. Manager renders Markdown for the changelog screen and for the body of
+  its emails, so the update is worth taking. The fix is not published on the 2.10 line. `nette/schema`
+  and `nette/utils` moved with it because it requires them; `composer.json` does not change.
+
+  No migrations, no configuration. Rebuild the image to pick it up: `docker compose up -d --build`.
+
 ## 1.11.0 — 2026-11-09
 
 Manager now flags a site running a Craft release that a published security advisory says is
